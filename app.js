@@ -22,7 +22,43 @@ function home(){screen(`${header()}<button class="btn" onclick="state.page='sele
 function select(){screen(`${header('SELECT YOUR CHASER')}<div class="chaser-list">${Object.entries(CHASERS).map(([k,c])=>`<button class="chaser ${state.chaser===k?'selected':''}" onclick="state.chaser='${k}';render()">${c.emoji} ${c.name}</button>`).join('')}</div><button class="btn" ${!state.chaser?'disabled':''} onclick="state.page='cash';render()">CONTINUE</button><button class="btn secondary" onclick="resetGame()">BACK</button>`)}
 function cash(){let total=state.visits.reduce((a,b)=>a+b,0);screen(`${header('CASH BUILDER')}<div class="card"><div class="subtitle">VISIT ${Math.min(state.visits.length+1,10)} / 10</div><div class="big-number">${total}</div><div class="mini">POINTS</div><input class="input-score" value="${state.entry}" readonly placeholder="0"><div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" onclick="press('${n}')">${n}</button>`).join('')}<button class="key back" onclick="backspace()">←</button><button class="key" onclick="press('0')">0</button><button class="key ok" onclick="confirmScore()">✓</button></div></div><button class="btn secondary" onclick="undoVisit()">UNDO LAST VISIT</button>${state.visits.length===10?`<button class="btn good" onclick="state.page='offers';render()">VIEW OFFERS</button>`:''}`)}
 function press(n){if(state.visits.length>=10)return;if(state.entry.length<3)state.entry+=n;render()}function backspace(){state.entry=state.entry.slice(0,-1);render()}function confirmScore(){let v=Number(state.entry);if(!state.entry||v<0||v>180)return alert('Enter a score from 0 to 180');state.visits.push(v);state.entry='';render()}function undoVisit(){state.visits.pop();state.entry='';render()}
-function board({mode='offer'}={}){let tiles=[];for(let i=0;i<=8;i++){let cls='tile neutral', content='';if(i===8){cls='tile home';content='HOME'}else if(mode==='offer'){if(i===0){cls='tile red';content='CHASER'}else{let key=Object.keys(OFFER).find(k=>OFFER[k].pos===i);if(key){let val=Math.round(state.visits.reduce((a,b)=>a+b,0)*OFFER[key].mult);cls=`tile ${OFFER[key].color} ${state.offer===key?'selected':''}`;content=`<span><span class="label">${OFFER[key].label}</span><span class="value">${val}</span></span>`}}}else{if(i<=state.chaserPos)cls='tile red';if(i===state.playerPos)cls=`tile ${OFFER[state.offer].color}`;if(i===state.chaserPos)content+=`<span class="marker">${CHASERS[state.chaser].emoji}</span>`;if(i===state.playerPos)content+=`<span class="marker">👤</span>`}}tiles.push(`<div class="${cls}" ${mode==='offer'&&i>0&&i<8?'onclick="pickOfferFromPos('+i+')"':''}>${content}</div>`)}return `<div class="board-wrap"><div class="board">${tiles.join('')}</div></div>`}
+function board({ mode = 'offer' } = {}) {
+  let tiles = [];
+  const total = state.visits.reduce((a, b) => a + b, 0);
+
+  for (let i = 0; i <= 8; i++) {
+    let cls = 'tile neutral';
+    let content = '';
+    let click = '';
+
+    if (i === 8) {
+      cls = 'tile home';
+      content = 'HOME';
+    } else if (mode === 'offer') {
+      if (i === 0) {
+        cls = 'tile red';
+        content = 'CHASER';
+      } else {
+        const key = Object.keys(OFFER).find(k => OFFER[k].pos === i);
+        if (key) {
+          const val = Math.round(total * OFFER[key].mult);
+          cls = `tile ${OFFER[key].color} ${state.offer === key ? 'selected' : ''}`;
+          content = `<span><span class="label">${OFFER[key].label}</span><span class="value">${val}</span></span>`;
+          click = `onclick="pickOfferFromPos(${i})"`;
+        }
+      }
+    } else {
+      if (i <= state.chaserPos) cls = 'tile red';
+      if (i === state.playerPos) cls = `tile ${OFFER[state.offer].color}`;
+      if (i === state.chaserPos) content += `<span class="marker">${CHASERS[state.chaser].emoji}</span>`;
+      if (i === state.playerPos) content += `<span class="marker">👤</span>`;
+    }
+
+    tiles.push(`<div class="${cls}" ${click}>${content}</div>`);
+  }
+
+  return `<div class="board-wrap"><div class="board">${tiles.join('')}</div></div>`;
+}
 function pickOfferFromPos(pos){let k=Object.keys(OFFER).find(x=>OFFER[x].pos===pos);if(k){state.offer=k;render()}}
 function offers(){let total=state.visits.reduce((a,b)=>a+b,0);screen(`${header('SELECT YOUR OFFER')}<div class="subtitle">Cash Builder: ${total} points</div>${board({mode:'offer'})}<button class="btn good" ${!state.offer?'disabled':''} onclick="startChase()">START CHASE</button>`)}
 function startChase(){state.playingFor=Math.round(state.visits.reduce((a,b)=>a+b,0)*OFFER[state.offer].mult);state.playerPos=OFFER[state.offer].pos;state.chaserPos=0;state.history=[];state.msg='';nextCheckout();state.page='game';render()}
